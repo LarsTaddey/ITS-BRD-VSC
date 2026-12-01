@@ -17,7 +17,7 @@ main
 -	int main()
 
 bmp_display
--	void drawBmp(void) – Header einlesen und anzeigen, auf S5 warten, Farbtabelle und Bilddaten dekodieren und anzeigen
+-	void bmp_draw(void) – Header einlesen und anzeigen, auf S5 warten, Farbtabelle und Bilddaten dekodieren und anzeigen
 
 read
 -	uint8_t read_uint8(bool *was_eof)

@@ -12,6 +12,6 @@
  * its fields. After S5 is pressed, decode palette and pixels onto the
  * LCD. Display potential errors.
  */
-void drawBmp(void);
+void bmp_draw(void);
 
 #endif

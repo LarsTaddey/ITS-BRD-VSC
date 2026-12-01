@@ -22,11 +22,11 @@ __pycache__/
 # Ignore office lock files, which can include user-specific home-directory paths
 **/.~lock.*#
 
+# Ignore image files
+Programs/Bildanzeige/Server/Bilder/*.bmp
+
 ### macOS ###
 # General
 .DS_Store
 .AppleDouble
 .LSOverride
-
-# EOF
-

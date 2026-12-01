@@ -10,7 +10,7 @@
  *               und initialisieren: ask_transport() + init_input(); danach
  *               Hilfetext (show_s5_hint()) und Warten auf S5 (PF5), bevor das
  *               erste Bild uebertragen wird
- *            2. Naechste Datei anfordern und ihren BITMAP-Header in drawBmp()
+ *            2. Naechste Datei anfordern und ihren BITMAP-Header in bmp_draw()
  *               einlesen, pruefen und auf dem LCD-Display ausgeben.
  *            3. S5 zeigt das Bild, ein weiterer Druck fordert die naechste
  *               Datei an. Ein gehaltener Tastendruck zaehlt nur einmal.
@@ -61,7 +61,7 @@ int main(void) {
       GUI_clear(BLACK);
       lcdGotoXY(1, 1);
       open_nxt_file();
-      drawBmp();
+      bmp_draw();
       wait_for_s_i(BUTTON_S5);
    }
 }
