@@ -17,6 +17,14 @@
 #include "lcd.h"
 #include "read.h"
 
+#define SCALE_DOWN_SHIFT 16U
+
+static inline uint32_t num_div_scale_down(uint32_t num,
+                                          uint32_t scale_down_multiplier) {
+   // approximate division; the product wraps at 32 bits.
+   return (num * scale_down_multiplier) >> SCALE_DOWN_SHIFT;
+}
+
 /*
  * parse and check header
  */
@@ -87,7 +95,8 @@ static const char *header_parse(BITMAPFILEHEADER *file_header,
 }
 
 static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
-                       uint32_t scale_down, uint32_t y_display_offset,
+                       uint32_t scale_down, uint32_t scale_down_multiplier,
+                       uint32_t y_display_offset,
                        bool force_draw, COLOR *line_buffer,
                        uint32_t *lines_sum) {
    if (*x > LCD_WIDTH) {
@@ -119,16 +128,20 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
       ) {
          for (uint32_t i = 0; i < *x; i++) {
             uint32_t sum = lines_sum[i];
-            uint32_t r = (sum >> 22) / scale_down;
-            uint32_t g = ((sum >> 10) & 0xfffU) / scale_down;
-            uint32_t b = (sum & 0x3ffU) / scale_down;
+            uint32_t r = num_div_scale_down(sum >> 22, scale_down_multiplier);
+            uint32_t g = num_div_scale_down((sum >> 10) & 0xfffU,
+                                            scale_down_multiplier);
+            uint32_t b = num_div_scale_down(sum & 0x3ffU,
+                                            scale_down_multiplier);
             line_buffer[i] = (COLOR)((r << 11) | (g << 5) | b);
          }
 
          int32_t scaled_y = line_y >= 0
-            ? line_y / (int32_t)scale_down
-            : -((-line_y + (int32_t)scale_down - 1) /
-              (int32_t)scale_down);
+            ? (int32_t)num_div_scale_down((uint32_t)line_y,
+                                          scale_down_multiplier)
+            : -(int32_t)num_div_scale_down(
+                 (uint32_t)(-line_y + (int32_t)scale_down - 1),
+                 scale_down_multiplier);
          int32_t display_y = scaled_y + (int32_t)y_display_offset;
          if (
             display_y >= 0 &&
@@ -202,6 +215,8 @@ void bmp_draw(void) {
          scale_down = height_scale;
       }
    }
+   uint32_t scale_down_multiplier =
+      ((UINT32_C(1) << SCALE_DOWN_SHIFT) + scale_down - 1U) / scale_down;
    snprintf(lcd_print_buffer, LCD_PRINT_BUFFER_SIZE, "Scale down: %" PRIu32,
             scale_down);
    lcdPrintlnS(lcd_print_buffer);
@@ -213,7 +228,8 @@ void bmp_draw(void) {
    GUI_clear(BLACK);
 
    // calculate offsets and line first rest, based on size and scale
-   uint32_t output_height = (height + scale_down - 1U) / scale_down;
+   uint32_t output_height =
+      num_div_scale_down(height + scale_down - 1U, scale_down_multiplier);
    uint32_t x_display_offset =
       width < LCD_WIDTH ? (LCD_WIDTH - width) / 2U : 0U;
    uint32_t y_display_offset =
@@ -289,14 +305,16 @@ void bmp_draw(void) {
       }
       // end of line?
       else if (value == 0) {
-         line_finish(&x, y, line_first_rest, scale_down, y_display_offset, false,
+         line_finish(&x, y, line_first_rest, scale_down,
+                    scale_down_multiplier, y_display_offset, false,
                     line_buffer, lines_sum);
          x = x_display_offset;
          y--;
       }
       // end of image?
       else if (value == 1) {
-         line_finish(&x, y, line_first_rest, scale_down, y_display_offset, true,
+         line_finish(&x, y, line_first_rest, scale_down,
+                    scale_down_multiplier, y_display_offset, true,
                     line_buffer, lines_sum);
          break;
       }
@@ -313,16 +331,23 @@ void bmp_draw(void) {
             int32_t line_old = y + (int32_t)line_first_rest;
             int32_t line_new = y_new + (int32_t)line_first_rest;
             int32_t y_display_old =
-                line_old >= 0 ? line_old / (int32_t)scale_down
-                              : -((-line_old + (int32_t)scale_down - 1) /
-                                  (int32_t)scale_down);
+                line_old >= 0
+                   ? (int32_t)num_div_scale_down((uint32_t)line_old,
+                                                 scale_down_multiplier)
+                   : -(int32_t)num_div_scale_down(
+                        (uint32_t)(-line_old + (int32_t)scale_down - 1),
+                        scale_down_multiplier);
             int32_t y_display_new =
-                line_new >= 0 ? line_new / (int32_t)scale_down
-                              : -((-line_new + (int32_t)scale_down - 1) /
-                                  (int32_t)scale_down);
+                line_new >= 0
+                   ? (int32_t)num_div_scale_down((uint32_t)line_new,
+                                                 scale_down_multiplier)
+                   : -(int32_t)num_div_scale_down(
+                        (uint32_t)(-line_new + (int32_t)scale_down - 1),
+                        scale_down_multiplier);
             if (y_display_old != y_display_new) {
                line_finish(&x, y, line_first_rest, scale_down,
-                          y_display_offset, true, line_buffer, lines_sum);
+                          scale_down_multiplier, y_display_offset, true,
+                          line_buffer, lines_sum);
             }
             y = y_new;
          }
