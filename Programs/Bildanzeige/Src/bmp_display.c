@@ -97,7 +97,10 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
    // not scaled?
    if (scale_down == 1) {
       int32_t display_y = y + (int32_t)y_display_offset;
-      if (display_y >= 0 && display_y < LCD_HEIGHT) {
+      if (
+         display_y >= 0 &&
+         display_y < LCD_HEIGHT
+      ) {
          GUI_WriteLine((Coordinate){(POINT)0, (POINT)display_y}, (LENGTH)*x,
                        line_buffer);
       }
@@ -108,10 +111,11 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
    }
    // scaled down?
    else {
+      int32_t line_y = y + (int32_t)line_first_rest;
       if (
          force_draw ||
          !y ||
-         !(y + (((int32_t)line_first_rest) % (int32_t)scale_down))
+         !(line_y % (int32_t)scale_down)
       ) {
          for (uint32_t i = 0; i < *x; i++) {
             uint32_t sum = lines_sum[i];
@@ -121,17 +125,15 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
             line_buffer[i] = (COLOR)((r << 11) | (g << 5) | b);
          }
 
-         int32_t line_y = y + (int32_t)line_first_rest;
-         int32_t scaled_y;
-         if (line_y >= 0) {
-            scaled_y = line_y / (int32_t)scale_down;
-         }
-         else {
-            scaled_y = -((-line_y + (int32_t)scale_down - 1) /
-                         (int32_t)scale_down);
-         }
+         int32_t scaled_y = line_y => 0
+            ? line_y / (int32_t)scale_down
+            : -((-line_y + (int32_t)scale_down - 1) /
+              (int32_t)scale_down);
          int32_t display_y = scaled_y + (int32_t)y_display_offset;
-         if (display_y >= 0 && display_y < LCD_HEIGHT) {
+         if (
+            display_y >= 0 &&
+            display_y < LCD_HEIGHT
+         ) {
             GUI_WriteLine((Coordinate){(POINT)0, (POINT)display_y}, (LENGTH)*x,
                           line_buffer);
          }
@@ -171,6 +173,7 @@ void bmp_draw(void) {
    static BITMAPFILEHEADER file_header;
    static BITMAPINFOHEADER info_header;
 
+   // read+check headers
    const char *header_error =
        header_parse(&file_header, &info_header, lcd_print_buffer,
                   LCD_PRINT_BUFFER_SIZE);
@@ -190,13 +193,11 @@ void bmp_draw(void) {
    // scale down if image larger than display
    uint32_t scale_down = 1;
    {
-      uint32_t width_scale =
-         width ? (width + LCD_WIDTH - 1U) / LCD_WIDTH : 1U;
-      uint32_t height_scale =
-         height ? (height + LCD_HEIGHT - 1U) / LCD_HEIGHT : 1U;
+      uint32_t width_scale = (width + LCD_WIDTH - 1U) / LCD_WIDTH;
       if (width_scale > scale_down) {
          scale_down = width_scale;
       }
+      uint32_t height_scale = (height + LCD_HEIGHT - 1U) / LCD_HEIGHT;
       if (height_scale > scale_down) {
          scale_down = height_scale;
       }
@@ -258,7 +259,7 @@ void bmp_draw(void) {
    // draw pixel data
    uint32_t x = x_display_offset;
    int32_t y = (int32_t)height - 1;
-   // TODO make sure its unswitched by the compiler over scale_down == 1
+   // ensure loop unswitching over scale_down == 1
    while (true) {
       uint8_t count = read_uint8(&was_eof);
       uint8_t value = read_uint8(&was_eof);
