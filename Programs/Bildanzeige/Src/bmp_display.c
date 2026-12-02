@@ -125,7 +125,7 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
             line_buffer[i] = (COLOR)((r << 11) | (g << 5) | b);
          }
 
-         int32_t scaled_y = line_y => 0
+         int32_t scaled_y = line_y >= 0
             ? line_y / (int32_t)scale_down
             : -((-line_y + (int32_t)scale_down - 1) /
               (int32_t)scale_down);
