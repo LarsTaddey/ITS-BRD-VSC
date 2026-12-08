@@ -47,7 +47,7 @@ project:
             - -Wextra
           C-CPP:
             # Optionen für C++
-            - -O3
+            - -Omax
             - -flto
             - -fno-rtti
             - -funsigned-char
