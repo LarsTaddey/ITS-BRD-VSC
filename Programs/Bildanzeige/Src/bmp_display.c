@@ -53,10 +53,12 @@ static inline void block_finish(uint32_t *block_sum, uint32_t x_display_offset,
 static inline void pixel_set(uint32_t x_new, uint32_t color,
                              uint32_t x_display_offset, uint32_t scale_down,
                              uint32_t scale_down_multiplier,
+                             uint32_t *block_phase,
                              uint32_t *block_sum, uint32_t *lines_sum) {
    *block_sum += color;
-   uint32_t x_relative = x_new - x_display_offset;
-   if (!(x_relative % scale_down)) {
+   if (++*block_phase == scale_down) {
+      *block_phase = 0;
+      uint32_t x_relative = x_new - x_display_offset;
       block_finish(block_sum, x_display_offset,
                    num_div_scale_down(x_relative - scale_down,
                                       scale_down_multiplier),
@@ -137,6 +139,7 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
                        uint32_t scale_down, uint32_t scale_down_multiplier,
                        uint32_t x_display_offset, uint32_t y_display_offset,
                        bool force_draw, uint32_t *block_sum,
+                       uint32_t *block_phase,
                        COLOR *line_buffer, uint32_t *lines_sum) {
    // not scaled?
    if (scale_down == 1) {
@@ -157,7 +160,7 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
    // scaled down?
    else {
       uint32_t x_relative = *x - x_display_offset;
-      uint32_t x_remainder = x_relative % scale_down;
+      uint32_t x_remainder = *block_phase;
       if (x_remainder) {
          block_finish(block_sum, x_display_offset,
                       num_div_scale_down(x_relative - x_remainder,
@@ -339,6 +342,7 @@ void bmp_draw(void) {
    uint32_t x = x_display_offset;
    int32_t y = (int32_t)height - 1;
    uint32_t block_sum = 0;
+   uint32_t block_phase = 0;
    // ensure loop unswitching over scale_down == 1
    while (true) {
       uint8_t count = read_uint8(&was_eof);
@@ -361,7 +365,8 @@ void bmp_draw(void) {
             uint32_t color = color_table_32[value];
             for (uint8_t i = 0; i < count; i++) {
                pixel_set(x + 1U, color, x_display_offset, scale_down,
-                         scale_down_multiplier, &block_sum, lines_sum);
+                         scale_down_multiplier, &block_phase, &block_sum,
+                         lines_sum);
                x++;
             }
          }
@@ -370,17 +375,18 @@ void bmp_draw(void) {
       else if (value == 0) {
          line_finish(&x, y, line_first_rest, scale_down,
                     scale_down_multiplier, x_display_offset,
-                    y_display_offset, false, &block_sum, line_buffer,
-                    lines_sum);
+                    y_display_offset, false, &block_sum, &block_phase,
+                    line_buffer, lines_sum);
          x = x_display_offset;
+         block_phase = 0;
          y--;
       }
       // end of image?
       else if (value == 1) {
          line_finish(&x, y, line_first_rest, scale_down,
                     scale_down_multiplier, x_display_offset,
-                    y_display_offset, true, &block_sum, line_buffer,
-                    lines_sum);
+                    y_display_offset, true, &block_sum, &block_phase,
+                    line_buffer, lines_sum);
          break;
       }
       // move position?
@@ -411,8 +417,8 @@ void bmp_draw(void) {
             if (y_display_old != y_display_new) {
                line_finish(&x, y, line_first_rest, scale_down,
                           scale_down_multiplier, x_display_offset,
-                          y_display_offset, true, &block_sum, line_buffer,
-                          lines_sum);
+                          y_display_offset, true, &block_sum, &block_phase,
+                          line_buffer, lines_sum);
             }
             y = y_new;
          }
@@ -422,7 +428,8 @@ void bmp_draw(void) {
          else {
             for (uint32_t i = 0; i < x_step; i++) {
                pixel_set(x + 1U, 0, x_display_offset, scale_down,
-                         scale_down_multiplier, &block_sum, lines_sum);
+                         scale_down_multiplier, &block_phase, &block_sum,
+                         lines_sum);
                x++;
             }
          }
@@ -441,8 +448,8 @@ void bmp_draw(void) {
             }
             else {
                pixel_set(x + 1U, color_table_32[index], x_display_offset,
-                         scale_down, scale_down_multiplier, &block_sum,
-                         lines_sum);
+                         scale_down, scale_down_multiplier, &block_phase,
+                         &block_sum, lines_sum);
             }
             x++;
          }
