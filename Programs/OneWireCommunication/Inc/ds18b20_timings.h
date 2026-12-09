@@ -1,0 +1,32 @@
+/**
+ * @file ds18b20_timings.h
+ * @author
+ * @brief
+ * @version
+ * @date 06.12.2026
+ *
+ * @copyright Copyright (c) 2026
+ *
+ */
+
+#ifndef DS18B20_TIMINGS_H
+#define DS18B20_TIMINGS_H
+
+#define CONVERSION_12Bit_MAX_TIME_US 750000U
+
+#define OW_RESET_LOW_TIME_US 480U
+#define OW_RESET_HIGH_TIME_US 480U
+
+#define OW_PRESENCE_SAMPLE_DELAY_US 70U
+#define OW_RESET_RECOVERY_TIME_US 410U
+
+#define OW_WRITE_0_LOW_TIME_US 60U
+#define OW_WRITE_0_RECOVERY_TIME_US 10U
+#define OW_WRITE_1_LOW_TIME_US 6U
+#define OW_WRITE_1_RECOVERY_TIME_US 64U
+
+#define OW_READ_BIT_LOW_TIME_US 6U
+#define OW_READ_BIT_SAMPLE_DELAY_US 9U
+#define OW_READ_BIT_RECOVERY_TIME_US 55U
+
+#endif
