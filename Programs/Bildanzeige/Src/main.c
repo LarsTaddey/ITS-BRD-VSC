@@ -58,7 +58,7 @@ int main(void) {
        BUTTON_S5); // erst S5 (PF5) startet die Uebertragung des ersten Bilds
 
    while (1) {
-      GUI_clear(BLACK);
+      GUI_clear(WHITE);
       lcdGotoXY(1, 1);
       open_nxt_file();
       bmp_draw();

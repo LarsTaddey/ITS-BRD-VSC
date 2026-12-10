@@ -18,14 +18,23 @@
 #include "lcd.h"
 #include "read.h"
 
+// NOLINTBEGIN(readability-magic-numbers)
+// NOLINTBEGIN(bugprone-easily-swappable-parameters)
+
 #define SCALE_DOWN_SHIFT 16U
 
+/**
+ * divide by scale down
+ */
 static inline uint32_t num_div_scale_down(uint32_t num,
                                           uint32_t scale_down_multiplier) {
    // approximate division; the product wraps at 32 bits.
    return (num * scale_down_multiplier) >> SCALE_DOWN_SHIFT;
 }
 
+/**
+ * finish block (horizontal average)
+ */
 static inline void block_finish(uint32_t *block_sum, uint32_t x_display_offset,
                                 uint32_t x_block, uint32_t count,
                                 uint32_t scale_down,
@@ -34,22 +43,25 @@ static inline void block_finish(uint32_t *block_sum, uint32_t x_display_offset,
    uint32_t r_sum = *block_sum >> 22;
    uint32_t g_sum = (*block_sum >> 10) & 0xfffU;
    uint32_t b_sum = *block_sum & 0x3ffU;
-   uint32_t r = count == scale_down
+   uint32_t color_r = count == scale_down
                    ? num_div_scale_down(r_sum, scale_down_multiplier)
                    : r_sum / count;
-   uint32_t g = count == scale_down
+   uint32_t color_g = count == scale_down
                    ? num_div_scale_down(g_sum, scale_down_multiplier)
                    : g_sum / count;
-   uint32_t b = count == scale_down
+   uint32_t color_b = count == scale_down
                    ? num_div_scale_down(b_sum, scale_down_multiplier)
                    : b_sum / count;
    uint32_t output_x = x_display_offset + x_block;
    if (output_x < LCD_WIDTH) {
-      lines_sum[output_x] += (r << 22) | (g << 10) | b;
+      lines_sum[output_x] += (color_r << 22) | (color_g << 10) | color_b;
    }
    *block_sum = 0;
 }
 
+/**
+ * set pixel (and check if next block reached)
+ */
 static inline void pixel_set(uint32_t x_new, uint32_t color,
                              uint32_t x_display_offset, uint32_t scale_down,
                              uint32_t scale_down_multiplier,
@@ -66,7 +78,7 @@ static inline void pixel_set(uint32_t x_new, uint32_t color,
    }
 }
 
-/*
+/**
  * parse and check header
  */
 static const char *header_parse(BITMAPFILEHEADER *file_header,
@@ -135,16 +147,20 @@ static const char *header_parse(BITMAPFILEHEADER *file_header,
    return NULL;
 }
 
-static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
+/**
+ * write buffered line to display and clear buffer
+ */
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
+static void line_finish(const uint32_t *x_image, int32_t y_image, uint32_t line_first_rest,
                        uint32_t scale_down, uint32_t scale_down_multiplier,
                        uint32_t x_display_offset, uint32_t y_display_offset,
                        bool force_draw, uint32_t *block_sum,
-                       uint32_t *block_phase,
+                       const uint32_t *block_phase,
                        COLOR *line_buffer, uint32_t *lines_sum) {
    // not scaled?
    if (scale_down == 1) {
-      uint32_t line_width = *x > LCD_WIDTH ? LCD_WIDTH : *x;
-      int32_t display_y = y + (int32_t)y_display_offset;
+      uint32_t line_width = *x_image > LCD_WIDTH ? LCD_WIDTH : *x_image;
+      int32_t display_y = y_image + (int32_t)y_display_offset;
       if (
          display_y >= 0 &&
          display_y < LCD_HEIGHT
@@ -159,8 +175,9 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
    }
    // scaled down?
    else {
-      uint32_t x_relative = *x - x_display_offset;
+      uint32_t x_relative = *x_image - x_display_offset;
       uint32_t x_remainder = *block_phase;
+      // is there a screen pixel left to draw?
       if (x_remainder) {
          block_finish(block_sum, x_display_offset,
                       num_div_scale_down(x_relative - x_remainder,
@@ -169,10 +186,10 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
                       lines_sum);
       }
 
-      int32_t line_y = y + (int32_t)line_first_rest;
+      int32_t line_y = y_image + (int32_t)line_first_rest;
       if (
          force_draw ||
-         !y ||
+         !y_image ||
          !(line_y % (int32_t)scale_down)
       ) {
          int32_t scaled_y = line_y >= 0
@@ -186,22 +203,24 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
             x_display_offset +
             num_div_scale_down(x_relative + scale_down - 1U,
                                scale_down_multiplier);
+         // cap width to screen width
          if (line_width > LCD_WIDTH) {
             line_width = LCD_WIDTH;
          }
+         // row inside screen area?
          if (
             display_y >= 0 &&
             display_y < LCD_HEIGHT
          ) {
             for (uint32_t i = 0; i < line_width; i++) {
                uint32_t sum = lines_sum[i];
-               uint32_t r =
+               uint32_t color_r =
                    num_div_scale_down(sum >> 22, scale_down_multiplier);
-               uint32_t g = num_div_scale_down((sum >> 10) & 0xfffU,
+               uint32_t color_g = num_div_scale_down((sum >> 10) & 0xfffU,
                                                scale_down_multiplier);
-               uint32_t b =
+               uint32_t color_b =
                    num_div_scale_down(sum & 0x3ffU, scale_down_multiplier);
-               line_buffer[i] = (COLOR)((r << 11) | (g << 5) | b);
+               line_buffer[i] = (COLOR)((color_r << 11) | (color_g << 5) | color_b);
             }
             GUI_WriteLine((Coordinate){(POINT)0, (POINT)display_y},
                           (LENGTH)line_width, line_buffer);
@@ -214,6 +233,10 @@ static void line_finish(uint32_t *x, int32_t y, uint32_t line_first_rest,
    }
 }
 
+/**
+ * Draw BMP image (main function)
+ */
+// NOLINTNEXTLINE(readability-function-cognitive-complexity)
 void bmp_draw(void) {
    const char *error = "unexpected end of file";
    bool was_eof = false;
@@ -281,7 +304,7 @@ void bmp_draw(void) {
 
    // present header data and wait for s5
    wait_for_s_i(BUTTON_S5);
-   GUI_clear(BLACK);
+   GUI_clear(WHITE);
    for (uint32_t i = 0; i < LCD_WIDTH; i++) {
       if (scale_down > 1) {
          lines_sum[i] = 0;
@@ -305,25 +328,27 @@ void bmp_draw(void) {
 
    // parse color table
    for (uint32_t i = 0; i < color_table_length; i++) {
-      uint8_t b = read_uint8(&was_eof);
-      uint8_t g = read_uint8(&was_eof);
-      uint8_t r = read_uint8(&was_eof);
+      uint8_t color_b = read_uint8(&was_eof) >> 3;
+      uint8_t color_g = read_uint8(&was_eof) >> 2;
+      uint8_t color_r = read_uint8(&was_eof) >> 3;
       (void)read_uint8(&was_eof);
       if (was_eof) {
          goto error;
       }
 
       if (scale_down == 1) {
-         color_table[i] = (COLOR)(((uint16_t)(r >> 3) << 11) |
-                                  ((uint16_t)(g >> 2) << 5) | (b >> 3));
+         color_table[i] = (COLOR)(((uint16_t)color_r << 11) |
+                                  ((uint16_t)color_g << 5) | color_b);
       }
       else {
-         color_table_32[i] = ((uint32_t)(r >> 3) << 22) |
-                             ((uint32_t)(g >> 2) << 10) | (b >> 3);
+         color_table_32[i] = ((uint32_t)color_r << 22) |
+                             ((uint32_t)color_g << 10) | color_b;
       }
    }
 
+   // skip forward to pixel data
    {
+      // bmp header + info header + color table
       uint32_t position = 14 + 40 + (color_table_length * 4);
       if (pixel_data_offset < position) {
          error = "invalid pixel data offset";
@@ -339,8 +364,8 @@ void bmp_draw(void) {
    }
 
    // draw pixel data
-   uint32_t x = x_display_offset;
-   int32_t y = (int32_t)height - 1;
+   uint32_t x_image = x_display_offset;
+   int32_t y_image = (int32_t)height - 1;
    uint32_t block_sum = 0;
    uint32_t block_phase = 0;
    // ensure loop unswitching over scale_down == 1
@@ -351,39 +376,39 @@ void bmp_draw(void) {
          goto error;
       }
 
-      // encoded mode?
+      // encoded mode? (run length encoded)
       if (count) {
          if (scale_down == 1) {
             COLOR color = color_table[value];
             for (uint8_t i = 0; i < count; i++) {
-               if (x < LCD_WIDTH) {
-                  line_buffer[x] = color;
+               if (x_image < LCD_WIDTH) {
+                  line_buffer[x_image] = color;
                }
-               x++;
+               x_image++;
             }
          } else {
             uint32_t color = color_table_32[value];
             for (uint8_t i = 0; i < count; i++) {
-               pixel_set(x + 1U, color, x_display_offset, scale_down,
+               pixel_set(x_image + 1U, color, x_display_offset, scale_down,
                          scale_down_multiplier, &block_phase, &block_sum,
                          lines_sum);
-               x++;
+               x_image++;
             }
          }
       }
       // end of line?
       else if (value == 0) {
-         line_finish(&x, y, line_first_rest, scale_down,
+         line_finish(&x_image, y_image, line_first_rest, scale_down,
                     scale_down_multiplier, x_display_offset,
                     y_display_offset, false, &block_sum, &block_phase,
                     line_buffer, lines_sum);
-         x = x_display_offset;
+         x_image = x_display_offset;
          block_phase = 0;
-         y--;
+         y_image--;
       }
       // end of image?
       else if (value == 1) {
-         line_finish(&x, y, line_first_rest, scale_down,
+         line_finish(&x_image, y_image, line_first_rest, scale_down,
                     scale_down_multiplier, x_display_offset,
                     y_display_offset, true, &block_sum, &block_phase,
                     line_buffer, lines_sum);
@@ -397,8 +422,8 @@ void bmp_draw(void) {
             goto error;
          }
          if (y_step) {
-            int32_t y_new = y - y_step;
-            int32_t line_old = y + (int32_t)line_first_rest;
+            int32_t y_new = y_image - y_step;
+            int32_t line_old = y_image + (int32_t)line_first_rest;
             int32_t line_new = y_new + (int32_t)line_first_rest;
             int32_t y_display_old =
                 line_old >= 0
@@ -415,22 +440,22 @@ void bmp_draw(void) {
                         (uint32_t)(-line_new + (int32_t)scale_down - 1),
                         scale_down_multiplier);
             if (y_display_old != y_display_new) {
-               line_finish(&x, y, line_first_rest, scale_down,
+               line_finish(&x_image, y_image, line_first_rest, scale_down,
                           scale_down_multiplier, x_display_offset,
                           y_display_offset, true, &block_sum, &block_phase,
                           line_buffer, lines_sum);
             }
-            y = y_new;
+            y_image = y_new;
          }
          if (scale_down == 1) {
-            x += x_step;
+            x_image += x_step;
          }
          else {
             for (uint32_t i = 0; i < x_step; i++) {
-               pixel_set(x + 1U, 0, x_display_offset, scale_down,
+               pixel_set(x_image + 1U, 0, x_display_offset, scale_down,
                          scale_down_multiplier, &block_phase, &block_sum,
                          lines_sum);
-               x++;
+               x_image++;
             }
          }
       }
@@ -442,16 +467,16 @@ void bmp_draw(void) {
                goto error;
             }
             if (scale_down == 1) {
-               if (x < LCD_WIDTH) {
-                  line_buffer[x] = color_table[index];
+               if (x_image < LCD_WIDTH) {
+                  line_buffer[x_image] = color_table[index];
                }
             }
             else {
-               pixel_set(x + 1U, color_table_32[index], x_display_offset,
+               pixel_set(x_image + 1U, color_table_32[index], x_display_offset,
                          scale_down, scale_down_multiplier, &block_phase,
                          &block_sum, lines_sum);
             }
-            x++;
+            x_image++;
          }
          // padding needed?
          if (value & 1) {
@@ -468,3 +493,6 @@ error:
    snprintf(lcd_print_buffer, LCD_PRINT_BUFFER_SIZE, "ERROR: %s", error);
    lcdPrintlnS(lcd_print_buffer);
 }
+
+// NOLINTEND(readability-magic-numbers)
+// NOLINTEND(bugprone-easily-swappable-parameters)

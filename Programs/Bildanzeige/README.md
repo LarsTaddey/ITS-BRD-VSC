@@ -7,9 +7,9 @@ Ein Druck auf S5 bewirkt:
 - Bild anzeigen, wenn der Header korrekt war
 - Nächstes Bild anfordern...
 
-Naive Implementierung ohne Pufferung oder Skalierung, zu große Bilder werden abgeschnitten.
+Fertige optimierte Implementierung mit Skalierung.
 
-Basiert auf JS-Implementierung, sichtbar unter https://l3p3.de/svr/etc/bmprl.html.
+Basiert auf JS-Implementierung, sichtbar unter https://l3p3.de/bmprl/.
 
 ## Module
 
