@@ -304,7 +304,7 @@ void bmp_draw(void) {
 
    // present header data and wait for s5
    wait_for_s_i(BUTTON_S5);
-   GUI_clear(WHITE);
+   GUI_clear(BLACK);
    for (uint32_t i = 0; i < LCD_WIDTH; i++) {
       if (scale_down > 1) {
          lines_sum[i] = 0;

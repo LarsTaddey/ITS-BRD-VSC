@@ -48,7 +48,7 @@ project:
           C-CPP:
             # Optionen für C++
             - -Omax
-            - -flto
+            #- -flto
             - -fno-rtti
             - -funsigned-char
             - -fshort-enums
@@ -76,7 +76,7 @@ project:
             - -Wa,armasm,--diag_suppress=1950
           Link:
             # Linker-Optionen
-            - --lto
+            #- --lto
             - --library_type=microlib
             - --map
             - --load_addr_map_info
