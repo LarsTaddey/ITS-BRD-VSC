@@ -1,47 +1,31 @@
 /**
  * @file onewire_time.c
- * @author
- * @brief
- * @version
- * @date 08.12.2026
+ * @author Len Peschko (2840024), Lars Taddey (2880138) - HAW Hamburg
+ * @brief Timing implementation for the 1-Wire communication protocol
  *
- * @copyright Copyright (c) 2026
+ * Implements microsecond delay function using the existing hardware timer
  *
+ * Provides the microsecond timing required for the 1-Wire communication. Reset
+ * pulses, read slots and write slots.
  */
 
 #include "onewire_time.h"
-#include "errorhandler.h"
 #include "timer.h"
 #include <stdint.h>
 
 // NOLINTBEGIN(readability-identifier-length)
-uint8_t delay_us(uint32_t us) {
+void delay_us(uint32_t us) {
    uint32_t start_time;
    uint32_t end_time;
-
-   uint64_t required_ticks;
-
+   uint32_t required_ticks;
    if (us == 0U) {
-      return EOK;
+      return;
    }
-
-   // CEN = 1: Timer running; CEN = 0: Timmer not running
-   if ((TIM2->CR1 & TIM_CR1_CEN) == 0U) {
-      return ERROR_TIMER_NOT_RUNNING;
-   }
-
-   required_ticks = (uint64_t)us * TICKS_PER_US;
-   if (required_ticks > UINT32_MAX) {
-      return ERROR_DELAY_TOO_LONG;
-   }
-
+   required_ticks = us * TICKS_PER_US;
    start_time = getTimeStamp();
-
    do {
       end_time = getTimeStamp();
-   } while ((end_time - start_time) < (uint32_t)required_ticks);
-
-   return EOK;
+   } while ((end_time - start_time) < required_ticks);
 }
 
 // NOLINTEND(readability-identifier-length)

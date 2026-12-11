@@ -1,12 +1,11 @@
 /**
  * @file onewire_time.h
- * @author
- * @brief
- * @version
- * @date 06.12.2026
+ * @author Len Peschko (2840024), Lars Taddey (2880138) - HAW Hamburg
+ * @brief Timing interface for the 1-Wire communication protocol
+ * Provides timing functions required for the accurate 1-Wire communication
  *
- * @copyright Copyright (c) 2026
- *
+ * Uses the existing hardware timer to generate delays with microsecond
+ * resolution
  */
 
 #ifndef ONEWIRE_TIME_H
@@ -17,11 +16,11 @@
 // NOLINTBEGIN(readability-identifier-length)
 
 /**
- * @brief Waits a set amount of microseconds
+ * @brief Creates a delay in microseconds (us)
  *
- * @param us
+ * @param us Wanted delay in microseconds
  */
-uint8_t delay_us(uint32_t us);
+void delay_us(uint32_t us);
 
 #endif
 

@@ -183,8 +183,7 @@ project:
         - file: Src/onewire_gpio.c
         - file: Src/onewire_time.c
         - file: Src/ds18b20.c
-        - file: Src/input.c
-        - file: Src/led_output.c
+        - file: Src/errorhandler.c
 
   components:
     - component: ARM::CMSIS:CORE

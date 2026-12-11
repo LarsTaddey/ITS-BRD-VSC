@@ -1,18 +1,33 @@
 /**
  * @file errorhandler.h
- * @author
- * @brief
- * @version
- * @date 06.12.2026
+ * @author Len Peschko (2840024), Lars Taddey (2880138) - HAW Hamburg
+ * @brief Interface for centralized error handling
  *
- * @copyright Copyright (c) 2026
- *
+ * Defines error codes, error handling functions and macros used for error
+ * propagation throughout the application
  */
 
 #ifndef ERRORHANDLER_H
 #define ERRORHANDLER_H
 
 // NOLINTBEGIN(readability-identifier-naming)
+
+#include <stdint.h>
+#define RETURN_IF_ERROR(error)                                                 \
+   do {                                                                        \
+      uint8_t error_ = (error);                                                \
+      if (error_ != EOK)                                                       \
+         return error_;                                                        \
+   } while (0)
+
+/**
+ * @brief Processes an error that has occured
+ *
+ * Performs central error handling for the passed error code
+ *
+ * @param error Error code, that needs to be processed
+ */
+void ErrorHandler_Handle(uint8_t error);
 
 typedef enum {
    EOK = 0,
@@ -26,19 +41,9 @@ typedef enum {
    ERROR_OW_BUS_STUCK_LOW,
    ERROR_OW_NO_DEVICE,
    ERROR_OW_SEARCH_FAILED,
-   ERROR_DS18B20_CRC,
+   ERROR_DS18B20_CRC_INVALID,
    ERROR_DS18B20_SENSOR_NOT_FOUND,
 } ErrorCode_t;
-
-typedef enum {
-   ERROR_MODULE_MAIN,
-   ERROR_MODULE_ONEWIRE,
-   ERROR_MODULE_GPIO,
-   ERROR_MODULE_DS18B20,
-   ERROR_MODULE_TIMER,
-} ErrorModule_t;
-
-void ErrorHandler_Handle(ErrorCode_t error, ErrorModule_t module);
 
 // NOLINTEND(readability-identifier-naming)
 #endif

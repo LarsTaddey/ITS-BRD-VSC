@@ -1,12 +1,13 @@
 /**
  * @file onewire.h
- * @author
- * @brief
- * @version
- * @date 06.12.2026
+ * @author Len Peschko (2840024), Lars Taddey (2880138) - HAW Hamburg
+ * @brief Interface for the 1-Wire communication protocol
  *
- * @copyright Copyright (c) 2026
+ * Provides functions required to communicate with devices connected to a 1-Wire
+ * bus
  *
+ * Includes bus reset and presence detection, bit and byte transmission, as well
+ * as CRC-8 calculation and verification
  */
 
 #ifndef ONEWIRE_H
@@ -14,73 +15,71 @@
 
 #include <stdint.h>
 
-#define OW_RETURN_IF_ERROR(error)                                              \
-   do {                                                                        \
-      uint8_t ow_status_ = (error);                                            \
-      if (ow_status_ != EOK)                                                   \
-         return ow_status_;                                                    \
-   } while (0)
-
 // NOLINTBEGIN(readability-identifier-naming)
 
 /**
- * @brief
+ * @brief Initializes needed GPIO components
  *
- * @return uint8_t
+ * @return uint8_t EOK on successful initialization, otherwise an error code
  */
 uint8_t OW_Init(void);
 
 /**
- * @brief Detect reset pulse and presence
+ * @brief Performs a 1-Wire-Reset and checks for sensor presence
  *
- * @return int
+ * @return uint8_t EOK, if at least one sensor was detected, otherwise an error
+ * code
  */
-
 uint8_t OW_Reset(void);
 
 /**
- * @brief Send/Write a single bit
+ * @brief Sends a single Bit over the 1-Wire-Bus following the 1-Wire protocol
  *
- * @return int
+ * @param bit Bit to be transmitted (0 or 1)
+
+ * @return uint8_t EOK, on sucessful transmission, otherwise an error code
  */
-uint8_t OW_Write0(void);
-
-uint8_t OW_Write1(void);
-
 uint8_t OW_WriteBit(uint8_t bit);
 
 /**
- * @brief Send/Write a single byte
+ * @brief Reads a single Bit from the 1-Wire-Bus following the 1-Wire protocol.
  *
- * @return int
- */
-uint8_t OW_WriteByte(uint8_t byte);
+ * @param bit Pointer to the variable where the read bit is saved to (0 or
+ 1)
 
-/**
- * @brief Receive/Read a single bit
- *
- * @return int
+ * @return uint8_t EOK, on sucessful read, otherwise an error code
  */
 uint8_t OW_ReadBit(uint8_t *bit);
 
 /**
- * @brief Receive/Read a single byte
+ * @brief Sends a single Byte over the 1-Wire-Bus
+ * LSB is send first.
  *
- * @return int
+ * @param byte Byte to be send
+
+ * @return uint8_t EOK on successful transmission, otherwise an error code
+ */
+uint8_t OW_WriteByte(uint8_t byte);
+
+/**
+ * @brief Read a single Byte from the 1-Wire-Bus
+ * The received Bits are read LSB first
+ *
+ * @param byte Pointer to the variable in which the received byte is stored
+
+* @return uint8_t EOK on sucessful read, otherwise an error code
  */
 uint8_t OW_ReadByte(uint8_t *byte);
 
 /**
- * @brief Set GPIO to LOW
- *
- * @return int
+ * @brief Pulls the 1-Wire-Bus to LOW. Bus needs to be in Open-Drain mode
  */
 void OW_DriveLow(void);
 
 /**
- * @brief Release GPIO
+ * @brief Releases the 1-Wire-Bus. The bus needs to be in Open-Drain mode.
  *
- * @return int
+ * @return uint8_t EOK on successful release of the bus, otherwise an error code
  */
 uint8_t OW_ReleaseBus(void);
 
