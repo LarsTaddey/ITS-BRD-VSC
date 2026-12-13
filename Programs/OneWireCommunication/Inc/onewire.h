@@ -15,6 +15,8 @@
 
 #include <stdint.h>
 
+#define BITS_PER_BYTE 8U
+
 // NOLINTBEGIN(readability-identifier-naming)
 
 /**
@@ -82,6 +84,32 @@ void OW_DriveLow(void);
  * @return uint8_t EOK on successful release of the bus, otherwise an error code
  */
 uint8_t OW_ReleaseBus(void);
+
+/**
+ * @brief Reads the 1-Wire-Bus current level.
+ *
+ * @param bus_level Pointer to the variable in which the read level is stored
+ */
+void OW_ReadBus(uint8_t *bus_level);
+
+/**
+ * @brief Configures the 1-Wire bus pin as an open-drian output
+ * In open-drain mode, the bus can be actively pulled low or be released
+ * The external pull-up resistor pulls the bus to high
+ *
+ * @return uint8_t EOK on succesfull configuration, otherwise an error code
+ */
+uint8_t OW_Set_Bus_OpenDrain(void);
+
+/**
+ * @brief Configures the 1-Wire bus pin as an push-pull output
+ * In push-pull mode, the microcontroller actively drives the bus high or low.
+ * This mode is intended for the strong pull-up phase during parasite-powered
+ * temperature conversion
+ *
+ * @return uint8_t EOK on successful configuration, otherwise an error code
+ */
+uint8_t OW_Set_Bus_PushPull(void);
 
 // NOLINTEND(readability-identifier-naming)
 #endif

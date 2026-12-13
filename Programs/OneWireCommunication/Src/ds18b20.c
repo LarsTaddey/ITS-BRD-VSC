@@ -15,10 +15,8 @@
  */
 
 #include "ds18b20.h"
-#include "common.h"
 #include "errorhandler.h"
 #include "onewire.h"
-#include "onewire_gpio.h"
 #include "onewire_time.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -144,14 +142,14 @@ uint8_t DS18B20_ConverT(const uint8_t rom[ROM_BYTES]) {
    }
    // Start conversion
    RETURN_IF_ERROR(OW_WriteByte(DS18B20_CMD_CONVERT_T));
-   // Check if power mode is parasite or external
-   if (power_mode == 0) {
+   // Check if power mode is parasite or external (o parasite; 1 external)
+   if (power_mode == 0U) {
       // Prevent possible pull to low
-      OW_GPIO_PD0_SetHigh();
-      RETURN_IF_ERROR(OW_GPIO_PD0_SetMode(PUSH_PULL));
+      OW_ReleaseBus();
+      RETURN_IF_ERROR(OW_Set_Bus_PushPull());
       delay_us(CONVERSION_12Bit_MAX_TIME_US);
 
-      RETURN_IF_ERROR(OW_GPIO_PD0_SetMode(OPEN_DRAIN));
+      RETURN_IF_ERROR(OW_Set_Bus_OpenDrain());
    } else {
       // External power supply
       do {
@@ -211,7 +209,7 @@ uint8_t DS18B20_ConvertTemperature(DS18B20_t *sensor) {
        (uint32_t)sensor->scratchpad[0];
    temperature_signed = (int16_t)raw_temperature;
    sensor->temperature =
-       (float)temperature_signed / TEMPERATURE_RESOLUTION_FACTOR;
+       ((float)temperature_signed / TEMPERATURE_RESOLUTION_FACTOR);
 
    return EOK;
 }

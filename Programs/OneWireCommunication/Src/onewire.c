@@ -12,7 +12,6 @@
  */
 
 #include "onewire.h"
-#include "common.h"
 #include "errorhandler.h"
 #include "onewire_gpio.h"
 #include "onewire_time.h"
@@ -35,7 +34,7 @@
 
 // NOLINTBEGIN(readability-identifier-naming)
 
-uint8_t OW_Init(void) { return OW_GPIO_Init(); }
+uint8_t OW_Init(void) { return OW_GPIOD_Init(); }
 
 uint8_t OW_Reset(void) {
    uint8_t bus_level;
@@ -43,7 +42,7 @@ uint8_t OW_Reset(void) {
    uint8_t presence_detected;
 
    // Check if PD0 is in Open-Drain mode
-   RETURN_IF_ERROR(OW_GPIO_GetMode(GPIO_PIN_0, &mode));
+   RETURN_IF_ERROR(OW_GPIOD_GetMode(OW_DQ_PIN, &mode));
    if (mode != OPEN_DRAIN) {
       return ERROR_INVALID_GPIO_MODE;
    }
@@ -55,13 +54,13 @@ uint8_t OW_Reset(void) {
    // Wait for presence
    delay_us(OW_PRESENCE_SAMPLE_DELAY_US);
    // Read bus level
-   RETURN_IF_ERROR(OW_GPIO_Read(&bus_level));
+   OW_GPIOD_ReadPin(OW_DQ_PIN, &bus_level);
    // When bus_level == 0, then presence detected
    presence_detected = (bus_level == 0U);
    // Wait recovery time
    delay_us(OW_RESET_RECOVERY_TIME_US);
    // Check if bus is high
-   RETURN_IF_ERROR(OW_GPIO_Read(&bus_level));
+   OW_GPIOD_ReadPin(OW_DQ_PIN, &bus_level);
    if (bus_level == 0U || presence_detected == 0U) {
       return ERROR_OW_NO_PRESENCE;
    }
@@ -119,7 +118,7 @@ uint8_t OW_ReadBit(uint8_t *bit) {
    delay_us(OW_READ_BIT_LOW_TIME_US);
    RETURN_IF_ERROR(OW_ReleaseBus());
    delay_us(OW_READ_BIT_SAMPLE_DELAY_US);
-   RETURN_IF_ERROR(OW_GPIO_Read(bit));
+   OW_GPIOD_ReadPin(OW_DQ_PIN, bit);
    delay_us(OW_READ_BIT_RECOVERY_TIME_US);
 
    return EOK;
@@ -138,18 +137,32 @@ uint8_t OW_ReadByte(uint8_t *byte) {
    return EOK;
 }
 
-void OW_DriveLow(void) { OW_GPIO_PD0_SetLow(); }
+void OW_DriveLow(void) { OW_GPIOD_WritePin(OW_DQ_PIN, PIN_STATE_LOW); }
 
 uint8_t OW_ReleaseBus(void) {
    GPIOMode_t mode;
-   if (OW_GPIO_GetMode(GPIO_PIN_0, &mode) != EOK) {
+   if (OW_GPIOD_GetMode(OW_DQ_PIN, &mode) != EOK) {
       return ERROR_INVALID_GPIO_MODE;
    }
    if (mode != OPEN_DRAIN) {
       return ERROR_INVALID_GPIO_MODE;
    }
-   OW_GPIO_PD0_SetHigh();
+   OW_GPIOD_WritePin(OW_DQ_PIN, PIN_STATE_HIGH);
 
    return EOK;
 }
+
+void OW_ReadBus(uint8_t *bus_level) { OW_GPIOD_ReadPin(OW_DQ_PIN, bus_level); }
+
+uint8_t OW_Set_Bus_OpenDrain(void) {
+   RETURN_IF_ERROR(OW_GPIOD_SetMode(OW_DQ_PIN, OPEN_DRAIN));
+
+   return EOK;
+}
+uint8_t OW_Set_Bus_PushPull(void) {
+   RETURN_IF_ERROR(OW_GPIOD_SetMode(OW_DQ_PIN, PUSH_PULL));
+
+   return EOK;
+}
+
 // NOLINTEND(readability-identifier-naming)

@@ -9,39 +9,48 @@
  */
 
 #include "onewire_gpio.h"
-#include "common.h"
 #include "errorhandler.h"
 #include "stm32f429xx.h"
 #include <stdbool.h>
 #include <stdint.h>
 
-uint8_t OW_GPIO_Init(void) {
+#define GPIO_CLR_MSK 16U
+
+uint8_t OW_GPIOD_Init(void) {
    static bool initialized = false;
    // Prevent multiple initialization
    if (initialized) {
       return ERROR_INIT;
    }
    // Set PD1 to Push-Pull
-   GPIOD->OTYPER &= ~(uint32_t)GPIO_PIN_1;
+   OW_GPIOD_SetMode(OW_PU_PIN, PUSH_PULL);
    // Set PD1 to HIGH
-   GPIOD->BSRR = GPIO_PIN_1;
+   OW_GPIOD_WritePin(OW_PU_PIN, PIN_STATE_HIGH);
 
-   // Set PD0 to open-drain
-   OW_GPIO_PD0_SetMode(OPEN_DRAIN);
-   OW_GPIO_PD0_SetHigh();
+   // Set PD0 (DQ) to open-drain
+   OW_GPIOD_SetMode(OW_DQ_PIN, OPEN_DRAIN);
+   OW_GPIOD_WritePin(OW_DQ_PIN, PIN_STATE_HIGH);
    initialized = true;
 
    return EOK;
 }
 
-uint8_t OW_GPIO_PD0_SetMode(GPIOMode_t mode) {
+void OW_GPIOD_WritePin(GPIOPin_t pin, GPIOState_t state) {
+   GPIOD->BSRR = (state == PIN_STATE_LOW) ? ((uint32_t)pin << GPIO_CLR_MSK)
+                                          : (uint32_t)pin;
+}
+void OW_GPIOD_ReadPin(GPIOPin_t pin, GPIOState_t *state) {
+   *state = (GPIOD->IDR) & pin;
+}
+
+uint8_t OW_GPIOD_SetMode(GPIOPin_t pin, GPIOMode_t mode) {
    switch (mode) {
    case OPEN_DRAIN:
-      GPIOD->OTYPER |= GPIO_PIN_0;
+      GPIOD->OTYPER |= pin;
       break;
 
    case PUSH_PULL:
-      GPIOD->OTYPER &= ~(uint32_t)GPIO_PIN_0;
+      GPIOD->OTYPER &= ~(uint32_t)pin;
       break;
 
    default:
@@ -50,21 +59,12 @@ uint8_t OW_GPIO_PD0_SetMode(GPIOMode_t mode) {
    return EOK;
 }
 
-uint8_t OW_GPIO_GetMode(uint8_t pin, uint8_t *mode) {
+uint8_t OW_GPIOD_GetMode(GPIOPin_t pin, GPIOMode_t *mode) {
    // OTYPER = 1: open-drain; OTYPER = 0: push-pull
    if ((GPIOD->OTYPER & pin) != 0U) {
       *mode = OPEN_DRAIN;
    } else {
       *mode = PUSH_PULL;
    }
-   return EOK;
-}
-
-void OW_GPIO_PD0_SetHigh(void) { GPIOD->BSRR = GPIO_PIN_0; }
-
-void OW_GPIO_PD0_SetLow(void) { GPIOD->BSRR = (GPIO_PIN_0 << GPIO_CLR_MSK); }
-
-uint8_t OW_GPIO_Read(uint8_t *status) {
-   *status = (GPIOD->IDR) & GPIO_PIN_0;
    return EOK;
 }
