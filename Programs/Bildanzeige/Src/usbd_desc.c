@@ -63,23 +63,23 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* Private define ------------------------------------------------------------*/
-#define USBD_VID 0x0483
+#define USBD_VID 0x0483U
 /* ST "Virtual COM Port"-PID. NICHT 0xDF11 (DFU-Bootloader): VID/PID 0483:DF11
    laesst Windows den ST-DFuSe-Treiber-Match greifen -> Geraet erscheint als
    "STM DfuSe in FS Mode" ohne Treiber statt als COM-Port. */
-#define USBD_PID 0x5740
-#define USBD_LANGID_STRING 0x409
+#define USBD_PID 0x5740U
+#define USBD_LANGID_STRING 0x409U
 #define USBD_MANUFACTURER_STRING "STMicroelectronics"
 #define USBD_PRODUCT_HS_STRING "STM32 Virtual ComPort in HS Mode"
 #define USBD_PRODUCT_FS_STRING "STM32 Virtual ComPort in FS Mode"
 #define USBD_CONFIGURATION_FS_STRING "CDC Config"
 #define USBD_INTERFACE_FS_STRING "CDC Interface"
 
-/* Adressen des Unique-Device-ID-Registers (96 Bit, RM0090); der Inhalt ist
-   pro Chip verschieden und dient als USB-Seriennummer */
-#define DEVICE_ID1 (0x1FFF7A10)
-#define DEVICE_ID2 (0x1FFF7A14)
-#define DEVICE_ID3 (0x1FFF7A18)
+#define USB_SERIAL_DESCRIPTOR_HEADER_SIZE 2U
+#define USB_SERIAL_WORD0_DIGITS 8U
+#define USB_SERIAL_WORD1_DIGITS 4U
+#define USB_SERIAL_WORD1_OFFSET                                                \
+   (USB_SERIAL_DESCRIPTOR_HEADER_SIZE + (USB_SERIAL_WORD0_DIGITS * 2U))
 
 /* Laenge des Seriennummer-String-Descriptors in Bytes (bLength + Type + 12 hex
  * chars) */
@@ -115,8 +115,7 @@ USBD_DescriptorsTypeDef fs_desc = {
 #pragma data_alignment = 4
 #endif
 __ALIGN_BEGIN static uint8_t usbd_device_desc[USB_LEN_DEV_DESC] __ALIGN_END = {
-    0x12,
-    /* bLength */         // NOLINT(readability-magic-numbers)
+    USB_LEN_DEV_DESC,     /* bLength */
     USB_DESC_TYPE_DEVICE, /* bDescriptorType */
     0x00,                 /* bcdUSB */
     0x02,
@@ -131,10 +130,10 @@ __ALIGN_BEGIN static uint8_t usbd_device_desc[USB_LEN_DEV_DESC] __ALIGN_END = {
     HIBYTE(USBD_PID), /* idVendor */
     0x00,             /* bcdDevice rel. 2.00 */
     0x02,
-    USBD_IDX_MFC_STR,          /* Index of manufacturer string */
-    USBD_IDX_PRODUCT_STR,      /* Index of product string */
-    USBD_IDX_SERIAL_STR,       /* Index of serial number string */
-    USBD_MAX_NUM_CONFIGURATION /* bNumConfigurations */
+    USBD_IDX_MFC_STR,           /* Index of manufacturer string */
+    USBD_IDX_PRODUCT_STR,       /* Index of product string */
+    USBD_IDX_SERIAL_STR,        /* Index of serial number string */
+    USBD_MAX_NUM_CONFIGURATION, /* bNumConfigurations */
 }; /* USB_DeviceDescriptor */
 
 /* USB Standard Device Descriptor */
@@ -289,17 +288,19 @@ static void get_serial_num(void) {
    uint32_t deviceserial1;
    uint32_t deviceserial2;
 
-   deviceserial0 = *(uint32_t *)DEVICE_ID1;
-   deviceserial1 = *(uint32_t *)DEVICE_ID2;
-   deviceserial2 = *(uint32_t *)DEVICE_ID3;
+   deviceserial0 = HAL_GetUIDw0();
+   deviceserial1 = HAL_GetUIDw1();
+   deviceserial2 = HAL_GetUIDw2();
 
    deviceserial0 += deviceserial2;
 
    if (deviceserial0 != 0) {
-      int_to_unicode(deviceserial0, &usbd_string_serial[2],
-                     8); // NOLINT(readability-magic-numbers)
-      int_to_unicode(deviceserial1, &usbd_string_serial[18],
-                     4); // NOLINT(readability-magic-numbers)
+      int_to_unicode(deviceserial0,
+                     &usbd_string_serial[USB_SERIAL_DESCRIPTOR_HEADER_SIZE],
+                     USB_SERIAL_WORD0_DIGITS);
+      int_to_unicode(deviceserial1,
+                     &usbd_string_serial[USB_SERIAL_WORD1_OFFSET],
+                     USB_SERIAL_WORD1_DIGITS);
    }
 }
 
@@ -314,15 +315,15 @@ static void int_to_unicode(uint32_t value, uint8_t *pbuf, uint8_t len) {
    uint8_t idx = 0;
 
    for (idx = 0; idx < len; idx++) {
-      if (((value >> 28)) < 0xA) { // NOLINT(readability-magic-numbers)
+      if ((value >> 28U) < 0xAU) { // NOLINT(readability-magic-numbers)
          pbuf[2 * idx] =
-             (value >> 28) + '0'; // NOLINT(readability-magic-numbers)
+             (value >> 28U) + '0'; // NOLINT(readability-magic-numbers)
       } else {
          pbuf[2 * idx] =
-             (value >> 28) + 'A' - 10; // NOLINT(readability-magic-numbers)
+             (value >> 28U) + 'A' - 10; // NOLINT(readability-magic-numbers)
       }
 
-      value = value << 4;
+      value = (uint64_t)value << 4U;
 
       pbuf[(2 * idx) + 1] = 0;
    }

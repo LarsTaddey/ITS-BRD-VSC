@@ -18,6 +18,8 @@
 #include <stddef.h> /* NULL */
 #include <stdint.h>
 
+// NOLINTBEGIN(readability-non-const-parameter)
+
 /* --- Deklarationen --- */
 static int8_t cdc_init_fs(void);
 static int8_t cdc_deinit_fs(void);
@@ -135,3 +137,4 @@ bool cdc_tx_busy(void) {
 uint8_t cdc_transmit(uint8_t *buf, uint16_t len) {
    return cdc_transmit_fs(buf, len);
 }
+// NOLINTEND(readability-non-const-parameter)

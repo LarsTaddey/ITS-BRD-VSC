@@ -71,6 +71,10 @@
 #define DATA_OUT_CMD 'D' // UART-via-USB: naechsten Burst anfordern
 
 #define BUF_SIZE 512 // Number of bytes of one burst (Protokollkonstante)
+#define BURST_LENGTH_HIGH_SHIFT 8U
+#define TIMESTAMP_TIMER_CLOCK_MHZ 84U
+#define MILLISECONDS_PER_SECOND 1000U
+#define TIMING_SAMPLES 1024U
 
 /*
  * LCD-Zeilen fuer Transport-Auswahl und S5-Hinweis (Default-Font 16 px:
@@ -82,7 +86,7 @@ enum MenuRow {
    MENU_ROW_S6 = 4,       /* S6 (PF6) = UART-via-USB */
    MENU_ROW_WAIT = 6,     /* "Bitte Taster druecken ..." */
    MENU_ROW_SELECTED = 8, /* "Gewaehlt: ..." */
-   MENU_ROW_S5_HINT = 10  /* S5-Hinweistext */
+   MENU_ROW_S5_HINT = 10, /* S5-Hinweistext */
 };
 
 /* ========================================================================== */
@@ -95,7 +99,7 @@ static int no_elems_in_buf =
     0; // number of elems in buffer; no_elems_in_buf == 0 : EOF
 
 uint32_t ts_prev, ts_now;
-uint32_t diff[1024]; // NOLINT(readability-magic-numbers)
+uint32_t diff[TIMING_SAMPLES];
 int32_t diff_pos = 0;
 
 /**
@@ -104,12 +108,10 @@ int32_t diff_pos = 0;
  * @retval None (Ergebnis in no_elems_in_buf / next_char_pos)
  */
 static void read_burst_header(void) {
-   // read no of data that will be transmitted
-   no_elems_in_buf = (byte_io_get() & 0xFF)
-                     << 8; // NOLINT(readability-magic-numbers)
+   uint32_t length_high = byte_io_get();
+   uint32_t length_low = byte_io_get();
    no_elems_in_buf =
-       no_elems_in_buf |
-       (byte_io_get() & 0xFF); // NOLINT(readability-magic-numbers)
+       (int)((length_high << BURST_LENGTH_HIGH_SHIFT) | length_low);
    /*
     * Protection: Burst-Laenge darf BUF_SIZE nicht ueberschreiten.
     */
@@ -224,8 +226,8 @@ static void refill_burst_if_exhausted(void) {
    if ((no_elems_in_buf == next_char_pos) || (BUF_SIZE == next_char_pos)) {
       ts_prev = ts_now;
       ts_now = getTimeStamp();
-      diff[diff_pos] = ((ts_now - ts_prev) / (uint32_t)(168 / 2)) /
-                       (uint32_t)1000; // NOLINT(readability-magic-numbers)
+      diff[diff_pos] = ((ts_now - ts_prev) / TIMESTAMP_TIMER_CLOCK_MHZ) /
+                       MILLISECONDS_PER_SECOND;
       diff_pos = (diff_pos + 1) % (int)(sizeof(diff) / sizeof(diff[0]));
 
       start_next_byte_burst(false);
@@ -306,9 +308,21 @@ void show_s5_hint(void) {
  * @retval None
  */
 void wait_for_s_i(int btn) {
-   CHECK_FATAL((BUTTON_S5 <= btn) && (btn <= BUTTON_S7),
-               INDEX_ERR); /* nur S5..S7 auf PF5..PF7 */
-   uint16_t pin = (uint16_t)(GPIO_PIN_5 << (btn - BUTTON_S5));
+   uint16_t pin;
+   switch (btn) {
+   case BUTTON_S5:
+      pin = GPIO_PIN_5;
+      break;
+   case BUTTON_S6:
+      pin = GPIO_PIN_6;
+      break;
+   case BUTTON_S7:
+      pin = GPIO_PIN_7;
+      break;
+   default:
+      CHECK_FATAL(false, INDEX_ERR);
+      return;
+   }
    while (HAL_GPIO_ReadPin(GPIOF, pin) == GPIO_PIN_RESET) {
    } /* erst loslassen ... */
    while (HAL_GPIO_ReadPin(GPIOF, pin) != GPIO_PIN_RESET) {

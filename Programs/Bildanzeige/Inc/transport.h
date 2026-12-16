@@ -18,7 +18,7 @@
 
 typedef enum {
    TRANSPORT_USB_CDC = 0, /* Default */
-   TRANSPORT_UART_VIA_USB
+   TRANSPORT_UART_VIA_USB,
 } transport_t;
 
 #endif /* TRANSPORT_H */

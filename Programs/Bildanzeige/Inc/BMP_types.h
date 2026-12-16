@@ -10,6 +10,8 @@
 
 #include "MS_basetypes.h"
 
+// NOLINTBEGIN(readability-identifier-naming)
+
 //
 // types used within BMP files
 //
@@ -56,5 +58,6 @@ typedef struct tagRGBTRIPLE {
    unsigned char rgbtRed;
 } __attribute__((__packed__)) RGBTRIPLE, *PRGBTRIPLE;
 
+// NOLINTEND(readability-identifier-naming)
 #endif /* _BMP_TYPES_H */
 // EOF

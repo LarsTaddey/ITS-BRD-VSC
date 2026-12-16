@@ -95,8 +95,9 @@ static void uart_dma_init(void) {
    /* PCLK1 aus den Registern bestimmen (LL_RCC_GetSystemClocksFreq ist ohne
       USE_FULL_LL_DRIVER nicht verfuegbar): AHB = SYSCLK (/1), APB1-Prascaler
       aus RCC->CFGR. SystemCoreClock pflegt HAL_RCC_ClockConfig nach. */
-   static const uint8_t APB_PRESC[8] = {0, 0, 0, 0,
-                                        1, 2, 3, 4}; /* PPRE: /1 /2 /4 /8 /16 */
+   static const uint8_t APB_PRESC[8] = {
+       0, 0, 0, 0, 1, 2, 3, 4,
+   }; /* PPRE: /1 /2 /4 /8 /16 */
    uint32_t ppre1 = (RCC->CFGR & RCC_CFGR_PPRE1) >> RCC_CFGR_PPRE1_Pos;
    uint32_t pclk1 = SystemCoreClock >> APB_PRESC[ppre1 & PPRE1_MASK];
    LL_USART_SetBaudRate(USART3, pclk1, LL_USART_OVERSAMPLING_16, UART_BAUDRATE);

@@ -55,8 +55,10 @@ enum HdrRow {
    ROW_BIXPELSPERMETER,
    ROW_BIYPELSPERMETER,
    ROW_BICLRUSED,
-   ROW_BICLRIMPORTANT
+   ROW_BICLRIMPORTANT,
 };
+
+// NOLINTBEGIN(bugprone-signed-bitwise)
 
 /**
  * @brief  Gibt beide BITMAP-Header (BITMAPFILEHEADER und BITMAPINFOHEADER)
@@ -167,5 +169,5 @@ int input_file_header(void) {
    show_file_hdr(&file_hdr, &info_hdr);
    return EOK;
 }
-
+// NOLINTEND(bugprone-signed-bitwise)
 // EOF

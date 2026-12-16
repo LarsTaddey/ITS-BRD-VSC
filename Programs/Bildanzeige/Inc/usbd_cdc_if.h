@@ -12,6 +12,7 @@
 
 #include "usbd_cdc.h"
 
+
 /**
  * @brief  Callback-Tabelle der CDC-Klasse (Init/DeInit/Control/Receive/
  *         TransmitCplt). Wird in usb_device_init() an

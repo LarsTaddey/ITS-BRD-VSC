@@ -27,7 +27,7 @@ uint16_t read_uint16(bool *was_eof) {
    if (*was_eof) {
       return 0;
    }
-   return (uint16_t)((uint16_t)value_0 | ((uint16_t)value_1 << 8));
+   return (uint16_t)((uint32_t)value_0 | ((uint32_t)value_1 << 8U));
 }
 
 uint32_t read_uint32(bool *was_eof) {
@@ -39,8 +39,8 @@ uint32_t read_uint32(bool *was_eof) {
    if (*was_eof) {
       return 0;
    }
-   return ((uint32_t)value_0 | ((uint32_t)value_1 << 8) |
-           ((uint32_t)value_2 << 16) | ((uint32_t)value_3 << 24));
+   return ((uint32_t)value_0 | ((uint32_t)value_1 << 8U) |
+           ((uint32_t)value_2 << 16U) | ((uint32_t)value_3 << 24U));
 }
 
 // NOLINTEND(readability-magic-numbers)

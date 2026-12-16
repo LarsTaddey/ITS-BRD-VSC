@@ -18,7 +18,8 @@ static const char *const SYS_ERRLIST[] = {
     [UNSUPPORTED_FORMAT_ERR] = "Unsupported format",
     [FORMAT_ERR] = "Error in format",
     [LINE_BUF_ERR] = "Error in line buffer",
-    [IMG_SIZE_ERR] = "Image size exceeds the display limit"};
+    [IMG_SIZE_ERR] = "Image size exceeds the display limit",
+};
 
 /**
 * @brief Simple error handler that writes an error msg on
@@ -43,9 +44,9 @@ int my_err_handler(bool cnd, char *file, int line, int err_no,
                SYS_ERRLIST[err_no]);
       lcdGotoXY(1, 1);
       lcdPrintS(buf);
-      while (loop_for_ever) {
+      while (loop_for_ever) { // NOLINT(bugprone-infinite-loop)
          ;
-      } // NOLINT(bugprone-infinite-loop)
+      }
       return err_no;
    }
    return EOK;
