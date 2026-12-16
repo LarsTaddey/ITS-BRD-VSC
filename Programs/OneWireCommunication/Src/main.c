@@ -3,6 +3,7 @@
  * @file    main.c
  * @author Len Peschko (2840024), Lars Taddey (2880138) - HAW Hamburg
  * @brief Main application entry point
+ * @version GSP_Aufgabe_4.1
  *
  * Initializes the application peripherals and software modules
  *
